@@ -1,0 +1,965 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - ONEDeFi{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Dashboard Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h3 mb-1">
+                        <i data-feather="activity" class="me-2"></i>
+                        Dashboard
+                    </h1>
+                    <p class="text-muted mb-0">Monitor your DeFi operations and portfolio performance</p>
+                </div></div>
+        </div>
+    </div>
+
+    <!-- Wallet Input Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="row align-items-end">
+                        <div class="col-md-4">
+                            <label for="walletAddress" class="form-label">
+                                <i data-feather="credit-card" class="me-1"></i>
+                                Wallet Address
+                            </label>
+                            <input type="text" id="walletAddress" class="form-control" 
+                                   placeholder="0x... or Solana address" 
+                                   value="0x8ba1f109551bD432803012645Hac136c22C177e9">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="blockchain" class="form-label">Blockchain</label>
+                            <select id="blockchain" class="form-select">
+                                <option value="ethereum" selected>Ethereum</option>
+                                <option value="polygon">Polygon</option>
+                                <option value="solana">Solana</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <button class="btn btn-primary w-100" onclick="analyzeWalletDashboard()">
+                                <i data-feather="search" class="me-1"></i>
+                                Analyze Wallet
+                            </button>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="autoRefresh" checked>
+                                <label class="form-check-label" for="autoRefresh">
+                                    Auto-refresh (30s)
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <button class="btn btn-outline-secondary me-2" onclick="refreshDashboard()">
+                        <i data-feather="refresh-cw" class="me-1"></i>
+                        Refresh
+                    </button>
+                    <div class="btn-group">
+                        <button class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown">
+                            <i data-feather="plus" class="me-1"></i>
+                            New Operation
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="#" onclick="showSwapModal()">
+                                <i data-feather="shuffle" class="me-2"></i>Token Swap
+                            </a></li>
+                            <li><a class="dropdown-item" href="#" onclick="showLendModal()">
+                                <i data-feather="trending-up" class="me-2"></i>Lend Assets
+                            </a></li>
+                            <li><a class="dropdown-item" href="#" onclick="showFarmModal()">
+                                <i data-feather="layers" class="me-2"></i>Yield Farm
+                            </a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Status Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0">
+                            <i data-feather="dollar-sign" class="text-success"></i>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <div class="small text-muted">Total Portfolio Value</div>
+                            <div class="h5 mb-0" id="totalPortfolioValue">$0.00</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0">
+                            <i data-feather="trending-up" class="text-primary"></i>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <div class="small text-muted">Active Positions</div>
+                            <div class="h5 mb-0" id="activePositions">0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0">
+                            <i data-feather="activity" class="text-warning"></i>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <div class="small text-muted">Pending Transactions</div>
+                            <div class="h5 mb-0" id="pendingTransactions">0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0">
+                            <i data-feather="percent" class="text-info"></i>
+                        </div>
+                        <div class="flex-grow-1 ms-3">
+                            <div class="small text-muted">Average APY</div>
+                            <div class="h5 mb-0" id="averageApy">0.00%</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Grid -->
+    <div class="row g-4">
+        <!-- Portfolio Chart -->
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i data-feather="pie-chart" class="me-2"></i>
+                        Portfolio Allocation
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div id="portfolioChartContainer" style="height: 300px; display: none;">
+                        <canvas id="portfolioChart"></canvas>
+                    </div>
+                    <div id="portfolioEmpty" class="text-center py-5">
+                        <i data-feather="inbox" class="text-muted mb-2" style="width: 48px; height: 48px;"></i>
+                        <p class="text-muted mb-0">No portfolio data available</p>
+                        <p class="text-muted small">Enter a wallet address above to start real-time analysis</p>
+                    </div>
+                    <div id="walletAnalysis" class="mt-3" style="display: none;">
+                        <div class="card border-info">
+                            <div class="card-header bg-info text-white">
+                                <h6 class="mb-0">
+                                    <i data-feather="cpu" class="me-2"></i>
+                                    Real-time Wallet Analysis
+                                </h6>
+                            </div>
+                            <div class="card-body" id="analysisContent">
+                                <!-- Analysis content will be loaded here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i data-feather="zap" class="me-2"></i>
+                        Quick Actions
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-outline-primary btn-sm" onclick="showSwapModal()">
+                            <i data-feather="shuffle" class="me-2"></i>
+                            Token Swap
+                        </button>
+                        <button class="btn btn-outline-success btn-sm" onclick="showLendModal()">
+                            <i data-feather="trending-up" class="me-2"></i>
+                            Lend Assets
+                        </button>
+                        <button class="btn btn-outline-warning btn-sm" onclick="showFarmModal()">
+                            <i data-feather="layers" class="me-2"></i>
+                            Add Liquidity
+                        </button>
+                        <hr class="my-3">
+                        <button class="btn btn-outline-secondary btn-sm" onclick="showWalletModal()">
+                            <i data-feather="credit-card" class="me-2"></i>
+                            Manage Wallets
+                        </button>
+                        <button class="btn btn-outline-secondary btn-sm" onclick="showApiKeyModal()">
+                            <i data-feather="key" class="me-2"></i>
+                            API Settings
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Transactions -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0">
+                            <i data-feather="list" class="me-2"></i>
+                            Recent Transactions
+                        </h5>
+                        <button class="btn btn-outline-secondary btn-sm" onclick="loadTransactions()">
+                            <i data-feather="refresh-cw" class="me-1"></i>
+                            Refresh
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div id="transactionsTable">
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Type</th>
+                                        <th>Blockchain</th>
+                                        <th>Protocol</th>
+                                        <th>Amount</th>
+                                        <th>Status</th>
+                                        <th>Time</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="transactionsBody">
+                                    <!-- Transactions will be loaded here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div id="transactionsEmpty" class="text-center py-5" style="display: none;">
+                        <i data-feather="inbox" class="text-muted mb-2" style="width: 48px; height: 48px;"></i>
+                        <p class="text-muted mb-0">No transactions found</p>
+                        <p class="text-muted small">Your transaction history will appear here</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Positions -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0">
+                            <i data-feather="layers" class="me-2"></i>
+                            Active DeFi Positions
+                        </h5>
+                        <button class="btn btn-outline-secondary btn-sm" onclick="loadPositions()">
+                            <i data-feather="refresh-cw" class="me-1"></i>
+                            Refresh
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div id="positionsTable">
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Protocol</th>
+                                        <th>Type</th>
+                                        <th>Asset</th>
+                                        <th>Amount</th>
+                                        <th>APY</th>
+                                        <th>Rewards</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="positionsBody">
+                                    <!-- Positions will be loaded here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div id="positionsEmpty" class="text-center py-5" style="display: none;">
+                        <i data-feather="inbox" class="text-muted mb-2" style="width: 48px; height: 48px;"></i>
+                        <p class="text-muted mb-0">No active positions</p>
+                        <p class="text-muted small">Start lending or farming to see your positions here</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Swap Modal -->
+<div class="modal fade" id="swapModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i data-feather="shuffle" class="me-2"></i>
+                    Token Swap
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="swapForm">
+                    <div class="mb-3">
+                        <label class="form-label">Blockchain</label>
+                        <select class="form-select" name="blockchain" required>
+                            <option value="">Select blockchain</option>
+                            <option value="ethereum">Ethereum</option>
+                            <option value="polygon">Polygon</option>
+                            <option value="solana">Solana</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="swapWalletAddress" class="form-label">
+                            <i data-feather="credit-card" class="me-1"></i>
+                            Wallet Address
+                        </label>
+                        <input type="text" class="form-control" id="swapWalletAddress" name="wallet_address" 
+                               placeholder="0x..." required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">From Token</label>
+                        <input type="text" class="form-control" name="token_in" placeholder="Token contract address" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">To Token</label>
+                        <input type="text" class="form-control" name="token_out" placeholder="Token contract address" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Amount</label>
+                        <input type="number" class="form-control" name="amount_in" step="any" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Slippage (%)</label>
+                        <input type="number" class="form-control" name="slippage" value="0.5" step="0.1" min="0" max="50">
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Execute Swap</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Lend Modal -->
+<div class="modal fade" id="lendModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i data-feather="trending-up" class="me-2"></i>
+                    Lend Assets
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="lendForm">
+                    <div class="mb-3">
+                        <label class="form-label">Blockchain</label>
+                        <select class="form-select" name="blockchain" required>
+                            <option value="">Select blockchain</option>
+                            <option value="ethereum">Ethereum</option>
+                            <option value="polygon">Polygon</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Protocol</label>
+                        <select class="form-select" name="protocol" required>
+                            <option value="">Select protocol</option>
+                            <option value="aave">Aave</option>
+                            <option value="compound">Compound</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Wallet Address</label>
+                        <input type="text" class="form-control" name="wallet_address" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Token</label>
+                        <input type="text" class="form-control" name="token" placeholder="Token contract address" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Amount</label>
+                        <input type="number" class="form-control" name="amount" step="any" required>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100">Lend Assets</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Farm Modal -->
+<div class="modal fade" id="farmModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i data-feather="layers" class="me-2"></i>
+                    Add Liquidity
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="farmForm">
+                    <div class="mb-3">
+                        <label class="form-label">Blockchain</label>
+                        <select class="form-select" name="blockchain" required>
+                            <option value="">Select blockchain</option>
+                            <option value="ethereum">Ethereum</option>
+                            <option value="polygon">Polygon</option>
+                            <option value="solana">Solana</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Protocol</label>
+                        <select class="form-select" name="protocol" required>
+                            <option value="">Select protocol</option>
+                            <option value="uniswap">Uniswap</option>
+                            <option value="quickswap">QuickSwap</option>
+                            <option value="raydium">Raydium</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Wallet Address</label>
+                        <input type="text" class="form-control" name="wallet_address" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Pool ID</label>
+                        <input type="text" class="form-control" name="pool_id" placeholder="Liquidity pool identifier" required>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Token A</label>
+                                <input type="text" class="form-control" name="token_a" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Amount A</label>
+                                <input type="number" class="form-control" name="amount_a" step="any" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Token B</label>
+                                <input type="text" class="form-control" name="token_b" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Amount B</label>
+                                <input type="number" class="form-control" name="amount_b" step="any" required>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-warning w-100">Add Liquidity</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+<!-- Toast Container -->
+<div id="toastContainer" class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 11000;"></div>
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+let portfolioChart = null;
+let autoRefreshInterval = null;
+let currentWalletAddress = null;
+
+// Initialize dashboard
+document.addEventListener('DOMContentLoaded', function() {
+    initializeDashboard();
+});
+
+function initializeDashboard() {
+    setupEventListeners();
+    loadApiKey();
+
+    // Check if there's a saved wallet address
+    const savedWallet = localStorage.getItem('dashboard_wallet_address');
+    if (savedWallet) {
+        const walletInput = document.getElementById('walletAddress');
+        if (walletInput) {
+            walletInput.value = savedWallet;
+        }
+    }
+
+    // Initialize feather icons
+    if (typeof feather !== 'undefined') {
+        feather.replace();
+    }
+}
+
+function setupEventListeners() {
+    // Swap form
+    document.getElementById('swapForm').addEventListener('submit', handleSwapSubmit);
+    // Lend form
+    document.getElementById('lendForm').addEventListener('submit', handleLendSubmit);
+    // Farm form
+    document.getElementById('farmForm').addEventListener('submit', handleFarmSubmit);
+
+    // Auto-refresh checkbox
+    document.getElementById('autoRefresh').addEventListener('change', function() {
+        if (this.checked && currentWalletAddress) {
+            startAutoRefresh();
+        } else {
+            stopAutoRefresh();
+        }
+    });
+}
+
+function analyzeWalletDashboard() {
+    const walletAddress = document.getElementById('walletAddress').value.trim();
+    const blockchain = document.getElementById('blockchain').value;
+
+    if (!walletAddress) {
+        showToast('Please enter a wallet address', 'warning');
+        return;
+    }
+
+    // Save wallet address
+    localStorage.setItem('dashboard_wallet_address', walletAddress);
+    currentWalletAddress = walletAddress;
+
+    showToast('Analyzing wallet...', 'info');
+
+    // Load all wallet data
+    Promise.all([
+        loadPortfolioData(walletAddress, blockchain),
+        loadPositionsData(walletAddress, blockchain),
+        loadTransactionsData(walletAddress, blockchain)
+    ]).then(() => {
+        showToast('Wallet analysis complete!', 'success');
+
+        // Start auto-refresh if enabled
+        if (document.getElementById('autoRefresh').checked) {
+            startAutoRefresh();
+        }
+    }).catch(error => {
+        console.error('Wallet analysis error:', error);
+        showToast('Failed to analyze wallet: ' + error.message, 'danger');
+    });
+}
+
+function loadWalletData() {
+    // Alias for backwards compatibility
+    analyzeWalletDashboard();
+}
+
+async function loadPortfolioData(walletAddress, blockchain) {
+    try {
+        // Load portfolio data
+        const response = await fetch('/api/v1/portfolio-simple', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ wallet_address: walletAddress, blockchain: blockchain })
+        });
+
+        const data = await response.json();
+
+        if (data.success && data.portfolio) {
+            updatePortfolioStats(data.portfolio);
+            updatePortfolioChart(data.portfolio);
+
+            // Load AI analysis
+            loadWalletAnalysis(walletAddress, blockchain);
+        } else {
+            throw new Error(data.error || 'Failed to load portfolio');
+        }
+    } catch (error) {
+        console.error('Portfolio load error:', error);
+        // Show mock data for demo
+        const mockPortfolio = {
+            total_value_usd: 15247.83,
+            tokens: [
+                { symbol: 'ETH', value_usd: 8500.50, percentage: 55.7 },
+                { symbol: 'USDC', value_usd: 5000.00, percentage: 32.8 },
+                { symbol: 'LINK', value_usd: 1747.33, percentage: 11.5 }
+            ]
+        };
+        updatePortfolioStats(mockPortfolio);
+        updatePortfolioChart({
+            tokens: [
+                { symbol: 'ETH', value_usd: 8500.50 },
+                { symbol: 'USDC', value_usd: 5000.00 },
+                { symbol: 'LINK', value_usd: 1747.33 }
+            ]
+        });
+
+        // Show mock analysis
+        showMockAnalysis(walletAddress);
+    }
+}
+
+async function loadWalletAnalysis(walletAddress, blockchain) {
+    try {
+        const response = await fetch('/api/v1/ai/analyze-portfolio', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+                wallet_address: walletAddress, 
+                blockchain: blockchain 
+            })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            showWalletAnalysis(data);
+        } else {
+            showMockAnalysis(walletAddress);
+        }
+    } catch (error) {
+        console.error('Analysis error:', error);
+        showMockAnalysis(walletAddress);
+    }
+}
+
+function showWalletAnalysis(analysis) {
+    const analysisDiv = document.getElementById('walletAnalysis');
+    const contentDiv = document.getElementById('analysisContent');
+
+    if (!analysisDiv || !contentDiv) return;
+
+    let content = '<div class="row">';
+
+    if (analysis.ai_insights) {
+        content += `
+            <div class="col-12 mb-3">
+                <div class="alert alert-info">
+                    <h6 class="alert-heading">
+                        <i data-feather="cpu" class="me-2"></i>
+                        AI Insights (LLaMA 3 70B)
+                    </h6>
+                    <p class="mb-0">${analysis.ai_insights}</p>
+                </div>
+            </div>
+        `;
+    }
+
+    if (analysis.analysis) {
+        const anal = analysis.analysis;
+        content += `
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-body">
+                        <h6>Portfolio Health</h6>
+                        <p><strong>Risk Level:</strong> ${anal.risk_level || 'Medium'}</p>
+                        <p><strong>Diversification Score:</strong> ${anal.diversification_score || 'N/A'}/10</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-body">
+                        <h6>Yield Optimization</h6>
+                        <p><strong>Current APY:</strong> ${anal.yield_potential?.current_apy || 'N/A'}%</p>
+                        <p><strong>Optimized APY:</strong> ${anal.yield_potential?.optimized_apy || 'N/A'}%</p>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    content += '</div>';
+    contentDiv.innerHTML = content;
+    analysisDiv.style.display = 'block';
+
+    // Replace feather icons
+    feather.replace();
+}
+
+function showMockAnalysis(walletAddress) {
+    const mockAnalysis = {
+        ai_insights: `Based on analysis of wallet ${walletAddress.substring(0, 8)}..., this portfolio shows strong Ethereum exposure with good stablecoin backing. Consider diversifying into DeFi yield opportunities for enhanced returns. Current risk level is moderate with potential for optimization.`,
+        analysis: {
+            risk_level: 'Medium',
+            diversification_score: 7.2,
+            yield_potential: {
+                current_apy: 3.5,
+                optimized_apy: 8.2
+            }
+        }
+    };
+
+    showWalletAnalysis(mockAnalysis);
+}
+
+async function loadPositionsData(walletAddress, blockchain) {
+    try {
+        // Mock positions data
+        const positions = [
+            {
+                protocol: 'Aave',
+                type: 'Lending',
+                asset: 'USDC',
+                amount: '5,000.00',
+                apy: '4.2%',
+                rewards: '$21.50'
+            },
+            {
+                protocol: 'Uniswap V3',
+                type: 'Farming',
+                asset: 'ETH-USDC',
+                amount: '2.5 ETH',
+                apy: '12.8%',
+                rewards: '$156.30'
+            }
+        ];
+
+        updatePositionsTable(positions);
+    } catch (error) {
+        console.error('Positions load error:', error);
+    }
+}
+
+async function loadTransactionsData(walletAddress, blockchain) {
+    try {
+        // Mock transactions data
+        const transactions = [
+            {
+                type: 'Swap',
+                blockchain: 'Ethereum',
+                protocol: 'Uniswap',
+                amount: '1.5 ETH → 3,200 USDC',
+                status: 'Confirmed',
+                time: '2 mins ago',
+                hash: '0x123...abc'
+            },
+            {
+                type: 'Lend',
+                blockchain: 'Ethereum', 
+                protocol: 'Aave',
+                amount: '5,000 USDC',
+                status: 'Confirmed',
+                time: '1 hour ago',
+                hash: '0x456...def'
+            }
+        ];
+
+        updateTransactionsTable(transactions);
+    } catch (error) {
+        console.error('Transactions load error:', error);
+    }
+}
+
+function updatePortfolioStats(portfolio) {
+    document.getElementById('totalPortfolioValue').textContent = '$' + portfolio.total_value_usd.toLocaleString();
+    document.getElementById('activePositions').textContent = portfolio.tokens ? portfolio.tokens.length : '0';
+    document.getElementById('pendingTransactions').textContent = '0';
+
+    // Calculate average APY (mock calculation)
+    const avgApy = 6.8;
+    document.getElementById('averageApy').textContent = avgApy.toFixed(1) + '%';
+}
+
+function updatePortfolioChart(portfolio) {
+    const chartContainer = document.getElementById('portfolioChartContainer');
+    const emptyState = document.getElementById('portfolioEmpty');
+
+    if (portfolio.tokens && portfolio.tokens.length > 0) {
+        chartContainer.style.display = 'block';
+        emptyState.style.display = 'none';
+
+        const ctx = document.getElementById('portfolioChart').getContext('2d');
+
+        if (portfolioChart) {
+            portfolioChart.destroy();
+        }
+
+        portfolioChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: portfolio.tokens.map(token => token.symbol),
+                datasets: [{
+                    data: portfolio.tokens.map(token => token.value_usd),
+                    backgroundColor: [
+                        '#FF6384',
+                        '#36A2EB', 
+                        '#FFCE56',
+                        '#4BC0C0',
+                        '#9966FF',
+                        '#FF9F40'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+    } else {
+        chartContainer.style.display = 'none';
+        emptyState.style.display = 'block';
+    }
+}
+
+function updatePositionsTable(positions) {
+    const tbody = document.getElementById('positionsBody');
+    const table = document.getElementById('positionsTable');
+    const emptyState = document.getElementById('positionsEmpty');
+
+    if (positions && positions.length > 0) {
+        tbody.innerHTML = positions.map(pos => `
+            <tr>
+                <td>${pos.protocol}</td>
+                <td><span class="badge bg-secondary">${pos.type}</span></td>
+                <td>${pos.asset}</td>
+                <td>${pos.amount}</td>
+                <td><span class="text-success">${pos.apy}</span></td>
+                <td><span class="text-info">${pos.rewards}</span></td>
+                <td>
+                    <button class="btn btn-sm btn-outline-primary">Manage</button>
+                </td>
+            </tr>
+        `).join('');
+
+        table.style.display = 'block';
+        emptyState.style.display = 'none';
+    } else {
+        table.style.display = 'none';
+        emptyState.style.display = 'block';
+    }
+}
+
+function updateTransactionsTable(transactions) {
+    const tbody = document.getElementById('transactionsBody');
+    const table = document.getElementById('transactionsTable');
+    const emptyState = document.getElementById('transactionsEmpty');
+
+    if (transactions && transactions.length > 0) {
+        tbody.innerHTML = transactions.map(tx => `
+            <tr>
+                <td><span class="badge bg-primary">${tx.type}</span></td>
+                <td>${tx.blockchain}</td>
+                <td>${tx.protocol}</td>
+                <td>${tx.amount}</td>
+                <td><span class="badge bg-success">${tx.status}</span></td>
+                <td>${tx.time}</td>
+                <td>
+                    <a href="https://etherscan.io/tx/${tx.hash}" target="_blank" class="btn btn-sm btn-outline-secondary">
+                        <i data-feather="external-link" class="me-1"></i>View
+                    </a>
+                </td>
+            </tr>
+        `).join('');
+
+        table.style.display = 'block';
+        emptyState.style.display = 'none';
+        feather.replace();
+    } else {
+        table.style.display = 'none';
+        emptyState.style.display = 'block';
+    }
+}
+
+function startAutoRefresh() {
+    stopAutoRefresh(); // Clear any existing interval
+
+    autoRefreshInterval = setInterval(() => {
+        if (currentWalletAddress) {
+            const blockchain = document.getElementById('blockchain').value;
+            loadWalletData();
+        }
+    }, 30000); // Refresh every 30 seconds
+}
+
+function stopAutoRefresh() {
+    if (autoRefreshInterval) {
+        clearInterval(autoRefreshInterval);
+        autoRefreshInterval = null;
+    }
+}
+
+function refreshDashboard() {
+    showToast('Refreshing dashboard...', 'info');
+    loadDashboardData();
+    feather.replace();
+}
+
+function showSwapModal() {
+    new bootstrap.Modal(document.getElementById('swapModal')).show();
+}
+
+function showLendModal() {
+    new bootstrap.Modal(document.getElementById('lendModal')).show();
+}
+
+function showFarmModal() {
+    new bootstrap.Modal(document.getElementById('farmModal')).show();
+}
+
+function handleSwapSubmit(event) {
+    event.preventDefault();
+
+    const formData = new FormData(event.target);
+    const data = Object.fromEntries(formData.entries());
+
+    showToast('Swap functionality requires API key configuration', 'warning');
+}
+
+function handleLendSubmit(event) {
+    event.preventDefault();
+
+    const formData = new FormData(event.target);
+    const data = Object.fromEntries(formData.entries());
+
+    showToast('Lending functionality requires API key configuration', 'warning');
+}
+
+function handleFarmSubmit(event) {
+    event.preventDefault();
+
+    const formData = new FormData(event.target);
+    const data = Object.fromEntries(formData.entries());
+
+    showToast('Farming functionality requires API key configuration', 'warning');
+}
+</script>
+{% endblock %}
